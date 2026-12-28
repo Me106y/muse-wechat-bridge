@@ -88,3 +88,10 @@
 状态目录旧变量名 `ILINK_HOOK_STATE` 仍兼容，默认值与 `ilink.py health` 一致），
 `$HATCH_HOOK_RUNTIME` 是 Muse hook 运行时提供的环境，非 Muse 环境请用
 仓库根目录的 `daemon.py`。
+
+## 可选：旁聊路由
+
+绑定主号可从微信新建/切换/继续 Muse 旁聊，并把当轮回复发回微信：
+`新建旁聊〈名称〉`、`切换到〈名称〉`、`当前旁聊`、`回到微信私聊`。
+状态助手为 `sidechat_route.py`，配置与 hook prompt 模板见
+[SIDECHAT_ROUTING.md](SIDECHAT_ROUTING.md)。默认不启用。

@@ -93,3 +93,10 @@ Paths in the script are parameterized (`ILINK_DATA_DIR`, `ILINK_HOOK_STATE_DIR`,
 `ILINK_CLIENT`; the legacy state-dir name `ILINK_HOOK_STATE` still works, and
 the default matches `ilink.py health`). `$HATCH_HOOK_RUNTIME` is provided by the Muse hook runtime;
 outside Muse, use `daemon.py` in the repo root instead.
+
+## Optional: side-chat routing
+
+The bound primary owner can create/switch/continue Muse side chats from
+WeChat and get that turn's reply back in WeChat. See
+[SIDECHAT_ROUTING.md](SIDECHAT_ROUTING.md) for config and the hook prompt
+template. Disabled by default.

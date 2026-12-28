@@ -1,13 +1,22 @@
-# wechat-ilink-muse-bridge
+# muse-wechat-bridge
 
-[![CI](https://github.com/gfydfhcf/wechat-ilink-muse-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/gfydfhcf/wechat-ilink-muse-bridge/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/gfydfhcf/wechat-ilink-muse-bridge)](https://github.com/gfydfhcf/wechat-ilink-muse-bridge/releases)
+[![CI](https://github.com/Me106y/muse-wechat-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/Me106y/muse-wechat-bridge/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Me106y/muse-wechat-bridge)](https://github.com/Me106y/muse-wechat-bridge/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md)
 
 **Bring Muse (Meta's personal AI assistant) into WeChat.**
+
+> Maintained by Me106y, derived under the MIT License from
+> [gfydfhcf/wechat-ilink-muse-bridge](https://github.com/gfydfhcf/wechat-ilink-muse-bridge)
+> with original copyright and license retained (see [`LICENSE`](LICENSE) and
+> [`NOTICE.md`](NOTICE.md)). This is not the official upstream project.
+> Improvements here include creating/switching/continuing Muse side chats
+> from WeChat, correlation-verified reply return, and idempotency/timeout
+> handling (see
+> [`examples/muse-hook/SIDECHAT_ROUTING.md`](examples/muse-hook/SIDECHAT_ROUTING.md)).
 
 Built on Tencent's official iLink / ClawBot protocol (`ilinkai.weixin.qq.com`).
 After a one-time QR-code authorization, your Muse can chat with you inside
@@ -34,7 +43,7 @@ a standalone `daemon.py`, and the Muse hook setup used in production.
 Send this sentence to your Muse:
 
 ```
-Use wechat-ilink-muse-bridge to connect WeChat to you: https://github.com/gfydfhcf/wechat-ilink-muse-bridge
+Use muse-wechat-bridge to connect WeChat to you: https://github.com/Me106y/muse-wechat-bridge
 ```
 
 It will deploy everything itself by following [`AGENTS.md`](AGENTS.md) in the

@@ -1,13 +1,20 @@
-# wechat-ilink-muse-bridge
+# muse-wechat-bridge
 
-[![CI](https://github.com/gfydfhcf/wechat-ilink-muse-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/gfydfhcf/wechat-ilink-muse-bridge/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/gfydfhcf/wechat-ilink-muse-bridge)](https://github.com/gfydfhcf/wechat-ilink-muse-bridge/releases)
+[![CI](https://github.com/Me106y/muse-wechat-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/Me106y/muse-wechat-bridge/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Me106y/muse-wechat-bridge)](https://github.com/Me106y/muse-wechat-bridge/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md)
 
 **把 Muse（Meta 的个人 AI 助理）接进微信。**
+
+> 本仓库由 Me106y 维护，基于 MIT 许可证的
+> [gfydfhcf/wechat-ilink-muse-bridge](https://github.com/gfydfhcf/wechat-ilink-muse-bridge)
+> 衍生，保留原作者版权与许可证（见 [`LICENSE`](LICENSE) 与 [`NOTICE.md`](NOTICE.md)），
+> 不是上游官方项目。本仓库的改进包括从微信新建/切换/续聊 Muse 旁聊、
+> correlation 核实的当轮回复回传、幂等与超时处理（见
+> [`examples/muse-hook/SIDECHAT_ROUTING.md`](examples/muse-hook/SIDECHAT_ROUTING.md)）。
 
 基于腾讯官方 iLink / ClawBot 协议（`ilinkai.weixin.qq.com`），扫码授权后，
 你的 Muse 分身就能在微信里实时收发消息：你发微信，它秒回；它也能
@@ -31,7 +38,7 @@
 把这句话发给你的 Muse：
 
 ```
-帮我用 wechat-ilink-muse-bridge 把微信接入你：https://github.com/gfydfhcf/wechat-ilink-muse-bridge
+帮我用 muse-wechat-bridge 把微信接入你：https://github.com/Me106y/muse-wechat-bridge
 ```
 
 它会按仓库根目录的 [`AGENTS.md`](AGENTS.md) 自己完成部署，你只需要
