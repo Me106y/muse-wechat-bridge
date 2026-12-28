@@ -1,13 +1,22 @@
-# wechat-ilink-muse-bridge
+# muse-wechat-bridge
 
-[![CI](https://github.com/gfydfhcf/wechat-ilink-muse-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/gfydfhcf/wechat-ilink-muse-bridge/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/gfydfhcf/wechat-ilink-muse-bridge)](https://github.com/gfydfhcf/wechat-ilink-muse-bridge/releases)
+[![CI](https://github.com/Me106y/muse-wechat-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/Me106y/muse-wechat-bridge/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Me106y/muse-wechat-bridge)](https://github.com/Me106y/muse-wechat-bridge/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md)
 
 **Muse（Meta のパーソナル AI アシスタント）を WeChat に接続します。**
+
+> このリポジトリは Me106y がメンテナンスしており、MIT ライセンスの
+> [gfydfhcf/wechat-ilink-muse-bridge](https://github.com/gfydfhcf/wechat-ilink-muse-bridge)
+> から派生したもので、元の著作権とライセンスを保持しています
+> （[`LICENSE`](LICENSE) と [`NOTICE.md`](NOTICE.md) を参照）。上流の公式
+> プロジェクトではありません。本リポジトリの改良には、WeChat から Muse の
+> サイドチャットを新規作成／切り替え／継続すること、correlation で検証した
+> そのターンの返信の返送、冪等性とタイムアウト処理が含まれます
+> （[`examples/muse-hook/SIDECHAT_ROUTING.md`](examples/muse-hook/SIDECHAT_ROUTING.md) を参照）。
 
 Tencent 公式の iLink / ClawBot プロトコル（`ilinkai.weixin.qq.com`）をベースにしています。
 一度 QR コードで認証すれば、Muse が WeChat 上でリアルタイムにあなたとチャットできるようになります。
@@ -34,7 +43,7 @@ Tencent 公式の iLink / ClawBot プロトコル（`ilinkai.weixin.qq.com`）�
 Muse に次の一文を送ってください。
 
 ```
-Use wechat-ilink-muse-bridge to connect WeChat to you: https://github.com/gfydfhcf/wechat-ilink-muse-bridge
+Use muse-wechat-bridge to connect WeChat to you: https://github.com/Me106y/muse-wechat-bridge
 ```
 
 Muse はリポジトリのルートにある [`AGENTS.md`](AGENTS.md) に従って、すべて自分でデプロイします。

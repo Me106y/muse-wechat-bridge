@@ -1052,15 +1052,15 @@ def cmd_prune_media(max_age_days=MEDIA_PRUNE_MAX_AGE_DAYS,
 # release — a forgotten bump makes every deployment report itself
 # outdated forever, since the check compares this constant with the
 # latest release tag.
-VERSION = "1.3.3"
+VERSION = "1.4.0"
 # iLink protocol channel version, following upstream
 # @tencent-weixin/openclaw-weixin 2.4.10 (2026-10-11). Upstream sends
 # its own package version here; this bridge used to hardcode "1.0.2"
 # and the server still accepted it, but the declared client is then
 # years behind. Bumped 2026-11-23 by user decision.
 CHANNEL_VERSION = "2.4.10"
-VERSION_CHECK_URL = ("https://api.github.com/repos/gfydfhcf/"
-                     "wechat-ilink-muse-bridge/releases/latest")
+VERSION_CHECK_URL = ("https://api.github.com/repos/Me106y/"
+                     "muse-wechat-bridge/releases/latest")
 VERSION_NOTIFY_FILE = os.path.join(BRIDGE, "version_notify.json")
 
 
@@ -1172,7 +1172,7 @@ def _update_notify_text(tag, rel):
     else:
         lines.append("【更新内容】（本次无更新说明）")
     url = rel.get("html_url") or (
-        "https://github.com/gfydfhcf/wechat-ilink-muse-bridge"
+        "https://github.com/Me106y/muse-wechat-bridge"
         f"/releases/tag/{tag}")
     lines.append(f"详情：{url}")
     lines.append("回「安装更新」我就在后台装好告诉你，回「暂时别了」就先不装。")
@@ -1419,7 +1419,7 @@ def _save_version_check_cache(rel):
 
 
 def cmd_version_check(notify=False):
-    """Compare local VERSION with the upstream latest release tag.
+    """Compare local VERSION with the latest release tag of this repo.
     Prints UP_TO_DATE, UPDATE_AVAILABLE:<tag>, or
     VERSION_CHECK_FAILED:<status> where status distinguishes a
     rate limit ('rate_limited', with a RATE_LIMIT_RETRY_AFTER line
@@ -1694,12 +1694,12 @@ def cmd_update_offer_check(owner_id=None):
 # A deployment's local BRIDGE override is preserved across the swap
 # (the release file always carries the repo default); see
 # _preserve_bridge.
-UPDATE_RAW_BASE = ("https://raw.githubusercontent.com/gfydfhcf/"
-                   "wechat-ilink-muse-bridge")
-UPDATE_COMPARE_URL = ("https://api.github.com/repos/gfydfhcf/"
-                      "wechat-ilink-muse-bridge/compare")
-UPDATE_RELEASE_URL = ("https://api.github.com/repos/gfydfhcf/"
-                      "wechat-ilink-muse-bridge/releases/tags")
+UPDATE_RAW_BASE = ("https://raw.githubusercontent.com/Me106y/"
+                   "muse-wechat-bridge")
+UPDATE_COMPARE_URL = ("https://api.github.com/repos/Me106y/"
+                      "muse-wechat-bridge/compare")
+UPDATE_RELEASE_URL = ("https://api.github.com/repos/Me106y/"
+                      "muse-wechat-bridge/releases/tags")
 # Tags update-to accepts: vX.Y.Z with an optional prerelease suffix.
 # Anything else (spaces, '/', '..', '?#', extra segments, bare 'v')
 # is rejected as UPDATE_FAILED:bad_tag before any URL is built.
