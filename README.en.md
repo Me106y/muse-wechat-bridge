@@ -1,269 +1,183 @@
-# muse-wechat-bridge
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/readme/logo-light.svg">
+    <img alt="muse-wechat-bridge" src="docs/readme/logo-light.svg" width="520">
+  </picture>
+</p>
 
-[![CI](https://github.com/Me106y/muse-wechat-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/Me106y/muse-wechat-bridge/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Me106y/muse-wechat-bridge)](https://github.com/Me106y/muse-wechat-bridge/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)
+<p align="center">
+  <a href="https://github.com/Me106y/muse-wechat-bridge/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Me106y/muse-wechat-bridge?color=22c55e"></a>
+  <a href="https://github.com/Me106y/muse-wechat-bridge/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Me106y/muse-wechat-bridge/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-blue.svg">
+  <a href="https://github.com/Me106y/muse-wechat-bridge/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Me106y/muse-wechat-bridge?style=social"></a>
+</p>
 
-[中文](README.md) | [English](README.en.md) | [日本語](README.ja.md)
+<p align="center"><strong>Bring Muse into WeChat — and create, switch, and continue Muse side chats from inside WeChat.</strong></p>
+<p align="center">Official iLink QR login · no reverse engineering · no personal-account automation · one assistant, many conversations</p>
 
-**Bring Muse into WeChat — and create, switch, and continue Muse
-side chats right from WeChat.**
+<p align="center">
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#using-it-in-wechat">Usage</a> ·
+  <a href="#how-it-works">How It Works</a> ·
+  <a href="#security-boundaries">Security</a> ·
+  <a href="#docs">Docs</a> ·
+  <a href="https://github.com/Me106y/muse-wechat-bridge/issues">Issues</a> ·
+  <a href="README.md">中文</a> ·
+  <a href="README.ja.md">日本語</a>
+</p>
 
-QR-code authorization over Tencent's official iLink / ClawBot protocol.
-No reverse engineering, no personal account hanging off a hook.
-When you're out, you don't switch back to the app: message Muse in
-WeChat, get the reply in WeChat; open a side chat per topic so
-contexts never bleed into each other.
+<p align="center">
+  <img alt="WeChat messages routed through muse-wechat-bridge into Muse side chats" src="docs/readme/hero.svg" width="920">
+</p>
 
-This is not a bare LLM bot, and not a remote control for a coding CLI.
-It connects **Muse itself** — the personal assistant with long-term
-memory, goals, and reminders. So the project is polished around the
-pitfalls of running a real assistant on WeChat: merging burst messages,
-never sending twice, expiring tokens that nag only once, queues that
-never silently lose a message, and managing multiple conversations
-from inside WeChat.
+---
 
-## Why this one
+When you're out, WeChat is the app already in your hand — but switching back to another app breaks context, and one conversation for everything mixes topics together. **muse-wechat-bridge** connects your Muse personal assistant itself (not a bare LLM bot, not a remote-control CLI — the assistant with long-term memory, goals, and reminders) to WeChat, and lets you manage its side chats from inside WeChat: start a topic, switch topics, return to the entry chat — each is one message.
 
-| Capability | What it means |
-|---|---|
-| **Manage side chats from WeChat** | `新建旁聊〈name〉` / `切换到〈name〉` / `当前旁聊` / `回到微信私聊`; ordinary messages continue the selected side chat |
-| **Verified reply return** | Every routed task carries a correlation_id; only that turn's actual reply from the target side chat comes back — never an old or manually-typed reply. Idempotent, no duplicates |
-| **Hard safety boundary** | Only private messages the owner initiates are handled; everyone else is default-denied. Widening the scope requires confirmation in the main Muse chat — a WeChat message cannot expand its own permissions |
-| **Official protocol, QR login** | Tencent iLink channel; no personal-account automation, no reverse-engineering ban risk |
-| **One-sentence deploy** | Send the repo link to your Muse; it deploys itself per [`AGENTS.md`](AGENTS.md), you just scan once |
-| **Opt-in extras, off by default** | Read-only access to a Mac file you explicitly name, scheduled proactive sends (e.g. a daily briefing PDF) — each needs your explicit authorization |
-
-## Quick deploy (recommended)
-
-Send this to your Muse:
-
-```
-Connect WeChat to yourself with muse-wechat-bridge: https://github.com/Me106y/muse-wechat-bridge
-```
-
-It will deploy following [`AGENTS.md`](AGENTS.md) in the repo root;
-you only scan a QR code once. After login it will ask you to **send
-the bot a first message within 10 minutes** to bind you as Owner
-(the first sender wins — only open that window while you're present).
-Afterwards, messages from anyone not on the allowlist are ignored;
-their ID is only recorded as pending approval, and approval can only
-happen in the main Muse chat — that's the lock that stops a stranger
-from talking their way onto the allowlist.
+Every reply is verified to belong to the current turn before it is sent back, and the security boundaries are hard-coded: owner only, strangers denied by default.
 
 ## Using it in WeChat
 
-Once bound, just chat with Muse in WeChat. With side-chat routing
-enabled (see
-[`examples/muse-hook/SIDECHAT_ROUTING.md`](examples/muse-hook/SIDECHAT_ROUTING.md)),
-the bound primary account also gets four session commands:
+Once bound, just chat with Muse in WeChat. With [side-chat routing](examples/muse-hook/SIDECHAT_ROUTING.md) enabled, the bound primary account gets four commands:
 
 | Command | Behavior |
 |---|---|
-| `新建旁聊〈name〉` | Create a fresh Muse side chat and select it; one confirmation back to WeChat |
-| `切换到〈name〉` | Switch to an existing side chat (numbered choice on duplicate names); ordinary messages then continue it |
+| `新建旁聊〈name〉` | Create a new Muse side chat and auto-select it |
+| `切换到〈name〉` | Switch to an existing side chat (numbered choice on duplicate names) |
 | `当前旁聊` | Reply with the currently selected side chat |
-| `回到微信私聊` | Return to the fixed entry chat; later messages are answered there directly |
+| `回到微信私聊` | Return to the fixed entry chat |
 
-Replies to ordinary messages come back labelled `【旁聊：name】`.
-Selection is stored by stable chat_id; each task's target is fixed at
-dispatch time, so switching mid-task never reroutes a running task.
-Duplicate WeChat deliveries, timeouts, and worker restarts never run
-a task twice or return a stale reply.
+Ordinary messages continue the selected side chat, and replies come back labelled `【旁聊：name】`. Selection is stored by stable `chat_id`; each task's target is fixed at dispatch, so switching mid-flight never misroutes a result.
 
-## Opt-in extras (off by default)
+## What it does
 
-Both of these stay **off** until you explicitly confirm the scope in
-your main Muse chat. A message arriving over WeChat can never widen
-its own permissions.
+| Capability | Details |
+|---|---|
+| **Side chats from WeChat** | Create / switch / current / back-to-entry commands; ordinary messages continue the selected chat |
+| **Verified replies** | Each routed task carries a correlation_id; only that turn's actual reply is returned — never an old or manual reply |
+| **Idempotent sends** | Send ledger + idempotency keys; redelivery, timeouts, and restarts never execute or send twice |
+| **Official QR login** | Tencent iLink / ClawBot channel; no reverse engineering, no personal-account automation |
+| **One-sentence deploy** | Send the repo link to your Muse; it deploys itself per [`AGENTS.md`](AGENTS.md), you scan once |
+| **Media** | Images, files, and video via the encrypted CDN; PDFs/documents sent in WeChat are actually opened and read |
+| **Optional: Mac read-only** | Off by default; only a path you explicitly name in that WeChat message is read, read-only |
+| **Optional: scheduled sends** | Off by default; e.g. a daily briefing PDF to the bound account — see [`examples/scheduled-proactive/`](examples/scheduled-proactive/README.md) |
 
-- **Read-only Mac file access**: once authorized, only when the bound
-  primary account explicitly names a file/directory in that same
-  WeChat message may the target side chat read that location and
-  return the result. No modification, no deletion, no expansion to
-  Gmail, contacts, or other connectors. This is a prompt-level
-  restriction, not a hard sandbox.
-- **Scheduled proactive sends**: e.g. proactively sending a daily
-  10:00 《每日产品快讯》 (daily product briefing) PDF plus one short
-  note to the bound primary account. Only the one purpose you
-  confirmed, only to the bound account, never mass messaging;
-  idempotency keys plus a sent-marker prevent duplicates, and
-  failures are reported, not blindly retried. See the generic
-  pattern in
-  [`examples/scheduled-proactive/`](examples/scheduled-proactive/README.md).
+## Quick Start
 
-## Core features
+### Option 1: let your Muse deploy it (recommended)
 
-- **Real-time long polling** — the server holds the connection up to
-  35s and returns the moment a message lands; backoff reconnects.
-- **Burst merging** — before sending, re-check for newer messages and
-  merge them into one reply against the newest context instead of
-  answering message-by-message like a machine.
-- **Image / file / video, both ways** — encrypted CDN upload/download
-  with HTTP Range resume; works for replies and proactive sends.
-  ECB is a protocol requirement: transport encryption only, no
-  integrity — don't send sensitive files expecting protection.
-- **"Typing…" indicator** — lit while the reply is being composed.
-- **No duplicate sends, deduped inbound** — idempotency keys plus a
-  send ledger; inbound filtered by message_id.
-- **Owner allowlist, enforced in code** — only accounts in
-  `owner.json` can wake the assistant; others are dropped at poll
-  time, never queued, never waking anyone. No allowlist configured
-  means default-deny everyone.
-- **Quoted-message restore** — quote a message in WeChat and the
-  assistant sees the original (local id→text cache).
-- **Alert loop + health check** — token expiry, poll failures, and
-  stuck queues alert once and report recovery; `ilink.py health`
-  shows everything with a monitor-friendly exit code.
-- **Markdown rendering** — outbound text renders as Markdown in the
-  WeChat client (headings, bold, code blocks, tables, links verified;
-  task lists, image syntax, and formulas don't render — use
-  `send-image` for pictures).
-- **Update reminders (opt-in)** — subscribe and new releases are
-  announced in WeChat; reply `安装更新` to install in the background
-  (verify everything, then replace, roll back on failure, state files
-  untouched). Not subscribed means no version checks at all.
+Send your Muse this one sentence:
 
-## Architecture
-
-```
-WeChat ──> iLink server ──getupdates long poll──> ilink.py poll
-                                                      │ batch to disk
-                                                      ▼
-                                              pending queue ──> Muse / worker
-                                                      │ merge bursts, compose
-                                                      ▼
-                                              ilink.py send ──> WeChat
-Side-chat routing: WeChat command ──> sidechat_route.py registers
-  ──> entry chat dispatches ──> target side chat replies
-  ──correlation-verified──> WeChat
-Proactive: scheduler ──> ilink.py proactive[-file] (cached context_token) ──> WeChat
+```text
+Connect WeChat to yourself with muse-wechat-bridge: https://github.com/Me106y/muse-wechat-bridge
 ```
 
-The core client `ilink.py` depends on no framework — take it alone
-and it's a minimal iLink client. Two polling drivers:
+It follows [`AGENTS.md`](AGENTS.md) in the repo root. You only do two things:
 
-| Driver | Best for | Entry |
-|---|---|---|
-| Muse hook (production) | Muse runtime | `examples/muse-hook/` |
-| Standalone daemon (example) | Any server / VPS / Docker | `daemon.py` |
-| Hybrid (daemon + hook) | Environments where hook scheduling is throttled | `ilink.py daemon` + `examples/muse-hook/` |
+1. **Scan** the QR code it shows you, with WeChat.
+2. **Bind the owner**: within 10 minutes of login, send the bot its first message — the first sender becomes Owner (the binding window opens only during deployment; never leave it unattended).
 
-Only one driver may run; a shared driver lock (`ilink-driver.lock`)
-enforces it — first one wins, the other quietly yields. Hybrid is the
-exception: the daemon polls and persists, the hook only wakes workers,
-alerts, and self-checks. Maintenance runs through a single dispatcher
-cron (`ilink-dispatch`, every 2 minutes); don't create a pile of
-separate jobs for a new deployment. Details in
-[`examples/muse-hook/README.md`](examples/muse-hook/README.md) and
-[`AGENTS.md`](AGENTS.md).
+After that, senders outside the allowlist are ignored; approving a new account is only possible in the Muse main chat — the lock that stops strangers from talking their way onto the allowlist.
 
-## Manual quick start
-
-Prefer to run it yourself:
+### Option 2: manual deploy
 
 ```bash
-pip install -r requirements.txt
+git clone https://github.com/Me106y/muse-wechat-bridge.git
+cd muse-wechat-bridge
+pip install -r requirements.txt   # only hard dependency: cryptography (media CDN)
+export ILINK_DATA_DIR=~/.muse-wechat-bridge/data
 
-# 1. QR login (prints a QR image path; scan it with WeChat)
-python3 ilink.py qrcode
-python3 ilink.py login <qrcode-id>     # session saved to data/session.json
-
-# 2. Bind the owner (required): open the 10-minute window, then send the bot any message
-python3 ilink.py bind
-
-# 3. Start long polling (--echo is a demo handler that parrots you back)
-python3 daemon.py --echo
+python3 ilink.py qrcode           # QR image; scan with WeChat
+python3 ilink.py login <qrcode-id>
+python3 ilink.py bind             # message the bot within 10 minutes to bind owner
+python3 ilink.py health           # self-check
 ```
 
-For LLM replies (any OpenAI-compatible API), use `--llm` mode with
-`LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`. Or self-host
-`daemon.py` with Docker on your own VPS/NAS
-(`docker compose up -d`; session state lives in the `./data` volume).
+Pick one driver: the Muse hook driver ([`examples/muse-hook/`](examples/muse-hook/README.md), recommended for production) or the `daemon.py` example driver. See [`AGENTS.md`](AGENTS.md) for details.
 
-Command cheat sheet:
+## How It Works
 
-```bash
-python3 ilink.py health                                # status self-check
-python3 ilink.py poll                                  # one poll round (JSON)
-python3 ilink.py send <user_id> <context_token> -      # reply (text via stdin)
-python3 ilink.py proactive <user_id> -                 # proactive text (stdin)
-python3 ilink.py proactive-file <user_id> <path>       # proactive file
-python3 ilink.py send-image <user_id> <ctx> <path>     # reply with an image
-python3 ilink.py version-check [--notify]              # check latest release
-python3 ilink.py subscribe <owner_id>                  # enable update reminders
-python3 ilink.py update-to <tag> [--hook-dir <dir>]    # install a release (rolls back)
-python3 ilink.py smoke-test [--no-send]                # end-to-end smoke test
+```mermaid
+flowchart LR
+    A[WeChat DM] -->|official iLink| B[muse-wechat-bridge]
+    B -->|allowlist check| C{command or message?}
+    C -->|create/switch/current/back| D[routing state<br/>selection by chat_id]
+    C -->|ordinary message| E[selected side chat]
+    D --> E
+    E -->|this turn's reply| F[correlation check]
+    F -->|idempotent send| A
 ```
 
-The data directory defaults to `./data/` (override with
-`ILINK_DATA_DIR`) and must live somewhere that survives restarts:
-the send ledger, audit log, pending queue, and contacts cache live
-there, and losing them loses dedupe history.
+- **Fixed entry**: messages land in a fixed entry chat first; the routing layer decides which side chat they go to. Other allowlisted accounts keep plain direct-reply behavior and cannot create/switch/read files.
+- **Verifiable replies**: dispatch generates a correlation_id and only the reply from the exchange carrying it is accepted — never "the last message".
+- **No silent loss**: messages are persisted to a pending queue before waking a worker, claimed with an atomic `mv`, recoverable after crashes; bursts merge into one reply.
+- **Credentials stay local**: `session.json` and friends live only in your data directory.
 
-## Security notes
+## How it compares
 
-- `data/session.json` is a **login credential**, equivalent to a
-  password: keep it local, it's in `.gitignore`, never commit or
-  share it. Same for owner IDs, context tokens, and QR material —
-  never output or upload them.
-- **Default deny**: no `owner.json` means everyone is refused;
-  non-allowlisted messages are never queued, never wake the
-  assistant, and their media is never downloaded — only a pending ID
-  is recorded for your manual approval.
-- **Scope changes go through the main chat**: approving new senders,
-  security approvals, and enabling opt-in extras (Mac read-only,
-  scheduled proactive sends, update subscription) all require
-  confirmation in the main Muse chat. A WeChat conversation cannot
-  grant itself more access.
-- **send/proactive don't check the recipient**: the local CLI caller
-  is the trusted party (it holds the shell and the session). Don't
-  expose these commands to non-local callers.
-- The bot only receives messages **sent to the bot**. It cannot see
-  your main account's chats, contacts, or Moments — the official
-  protocol has no such endpoints.
+| | muse-wechat-bridge | Plain single-session bridge | Unofficial WeChat clients |
+|---|---|---|---|
+| Access | Official iLink QR login | Official iLink QR login | Reverse-engineered / personal account |
+| Conversations | Create/switch/continue side chats in WeChat | Single-session forwarding | Full client features |
+| Reply verification | Correlation-checked before return | Usually forwarded as-is | — |
+| Security | Strangers denied; scope changes need main-chat confirmation | Varies | Account-restriction risk |
+| For whom | People who want Muse itself in WeChat | People who just need one chat window | People who need full WeChat automation |
 
-## Known limitations (the fine print, up front)
+## Security boundaries
 
-- **No outbound voice messages**: the bot can receive voice (with
-  transcription), but the iLink channel silently drops voice the bot
-  sends, so `send-voice` / `proactive-voice` are disabled rather
-  than fake-succeeding. Send audio as a file instead.
-- **No tool-call progress, no outbound quotes**: the channel doesn't
-  implement these message types (verified: the server doesn't create
-  or render them); this project doesn't fake them.
-- **Session lifetime is unpredictable**: when it expires you re-scan
-  (the bridge nags about it exactly once).
-- **Proactive sends depend on a cached context_token** that expires
-  in about a day; after that, the owner sending one WeChat message
-  refreshes it and proactive sends work again. No re-scan needed.
-- **Updates: code auto-upgrades, the contract (AGENTS.md) doesn't**:
-  a new AGENTS.md is downloaded to `AGENTS.md.new` for manual sync.
-  Only release tags install, never arbitrary links; the trust anchor
-  is the GitHub account's security (hash and code ship in the same
-  release; no signature).
+These are hard-coded, not options:
+
+- **Owner-initiated DMs only**; other senders are denied by default. Approving a new account happens only in the Muse main chat — a WeChat message cannot approve itself.
+- **Scope expansion needs main-chat confirmation**: Mac read-only, scheduled sends, and similar opt-ins are off by default and each needs your explicit confirmation of purpose and scope.
+- **No access** to Gmail, contacts, Moments, or other connectors unless you separately authorize a specific capability.
+- **No mass messaging, no subscriptions, no auto-update** (update reminders and self-update are separate opt-ins, off by default).
+- The bot only receives messages sent to the bot itself; it cannot read your main-account chats, contacts, or Moments — the protocol has no such endpoints.
+
+## Docs
+
+| Doc | Contents |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | Deployment contract for the deploying agent |
+| [`examples/muse-hook/`](examples/muse-hook/README.md) | Muse hook driver setup |
+| [`examples/muse-hook/SIDECHAT_ROUTING.md`](examples/muse-hook/SIDECHAT_ROUTING.md) | Side-chat routing: commands, correlation, idempotency, timeouts |
+| [`examples/scheduled-proactive/`](examples/scheduled-proactive/README.md) | Scheduled proactive-send pattern (opt-in) |
+| [`SECURITY.md`](SECURITY.md) | Security notes |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contributing |
+| [`NOTICE.md`](NOTICE.md) | Origin and attribution |
+
+## FAQ
+
+**Does my computer need to stay on?**
+No. The bridge runs in Muse's cloud runtime; your Mac being off doesn't affect WeChat chat (the Mac read-only capability needs the Mac online).
+
+**Does login expire?**
+iLink session lifetime is unpredictable; when it expires you scan once more. The bridge tells you instead of going silently dark.
+
+**What if someone else messages the bot?**
+Denied by default, no reply; their ID lands in a pending list and only your confirmation in the Muse main chat can allowlist them.
+
+**Can it read files on my computer from WeChat?**
+Yes, but off by default. After you authorize it in the main chat, only a file/directory you explicitly name in that WeChat message is read, read-only, and the result returned. This is a prompt-level restriction, not a hard sandbox.
+
+**Will it message me proactively?**
+Not by default. Only a scheduled purpose you explicitly confirm (e.g. a daily briefing) sends to the bound account. No mass messaging.
 
 ## Looking for first real users
 
-This runs daily on the author's own Muse + WeChat; all four side-chat
-commands, Mac read-only access, and scheduled briefing delivery have
-been verified end-to-end over WeChat. Now it needs a few Muse users
-to deploy it for real. Especially wanted: where deployment got stuck,
-whether side-chat switching latency is acceptable, and what you'd most
-want to ask Muse from WeChat. Feedback via
-[Issues](https://github.com/Me106y/muse-wechat-bridge/issues) — every
-one gets a reply.
+All four commands and Mac read-only have been verified end-to-end from WeChat. What we want most now is real deployment feedback: **where deployment got stuck, whether side-chat switching latency is acceptable, and what you'd most like to ask Muse from WeChat.** Open an [Issue](https://github.com/Me106y/muse-wechat-bridge/issues) — every one gets a reply.
 
-## Acknowledgments
+## Contributing
 
-Maintained and evolved by Me106y, derived from the MIT-licensed
-[gfydfhcf/wechat-ilink-muse-bridge](https://github.com/gfydfhcf/wechat-ilink-muse-bridge)
-with the original copyright and license preserved; see
-[`NOTICE.md`](NOTICE.md) and [`LICENSE`](LICENSE). The protocol comes
-from Tencent's official iLink ecosystem. This is not an official
-Tencent or Meta product.
+Issues and PRs welcome; see [`CONTRIBUTING.md`](CONTRIBUTING.md). Run the tests before changing code:
+
+```bash
+python3 -m unittest discover tests
+```
 
 ## License
 
-MIT
+[MIT](LICENSE).
+
+This project evolved from the MIT-licensed [wechat-ilink-muse-bridge](https://github.com/gfydfhcf/wechat-ilink-muse-bridge), retaining the original author's copyright and attribution (see [`NOTICE.md`](NOTICE.md)); side-chat routing, security boundaries, and productization are new in this repository. Not an official Tencent or Meta product.
