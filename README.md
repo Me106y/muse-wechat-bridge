@@ -99,16 +99,9 @@ python3 ilink.py health           # 自检
 
 ## 工作原理
 
-```mermaid
-flowchart LR
-    A[微信私聊] -->|官方 iLink| B[muse-wechat-bridge]
-    B -->|allowlist 检查| C{命令还是普通消息?}
-    C -->|新建/切换/当前/回到| D[路由状态<br/>按 chat_id 保存选择]
-    C -->|普通消息| E[当前选中的旁聊]
-    D --> E
-    E -->|当轮回复| F[correlation 核实]
-    F -->|幂等发送| A
-```
+<p align="center">
+  <img alt="工作原理：微信私聊经官方 iLink 通道进入 muse-wechat-bridge，路由到 Muse 旁聊，核实后的回复发回微信" src="docs/readme/how-it-works.svg" width="920">
+</p>
 
 - **入口固定**：微信消息先落到固定入口会话，路由层决定它去哪个旁聊；其他 allowlisted 账号保持原始直回行为，不能新建/切换/读文件。
 - **回复可核实**：派发时生成 correlation_id，只接受目标旁聊中携带该 correlation 的那一轮回复，绝不用「最后一条消息」猜测。
@@ -164,9 +157,6 @@ iLink 会话时长不可预测，过期时重新扫一次码即可；桥会主�
 **它会主动给我发消息吗？**
 默认不会。只有你明确确认某个定时用途（如每日简报）后，才会按确认的范围向绑定主号发送，不群发。
 
-## 正在找首批真实用户
-
-四项命令和 Mac 只读都已做过微信端到端实测。现在最想听到真实部署反馈：**部署卡在哪一步、旁聊切换的延迟能不能接受、你最想从微信里调 Muse 做什么。** 开 [Issue](https://github.com/Me106y/muse-wechat-bridge/issues) 或直接试用后回来留言都行，会逐条回复。
 
 ## 贡献
 

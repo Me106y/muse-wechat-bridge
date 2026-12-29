@@ -99,16 +99,9 @@ Pick one driver: the Muse hook driver ([`examples/muse-hook/`](examples/muse-hoo
 
 ## How It Works
 
-```mermaid
-flowchart LR
-    A[WeChat DM] -->|official iLink| B[muse-wechat-bridge]
-    B -->|allowlist check| C{command or message?}
-    C -->|create/switch/current/back| D[routing state<br/>selection by chat_id]
-    C -->|ordinary message| E[selected side chat]
-    D --> E
-    E -->|this turn's reply| F[correlation check]
-    F -->|idempotent send| A
-```
+<p align="center">
+  <img alt="How it works: WeChat DM via official iLink into muse-wechat-bridge, routed to a Muse side chat, verified reply returned (diagram in Chinese)" src="docs/readme/how-it-works.svg" width="920">
+</p>
 
 - **Fixed entry**: messages land in a fixed entry chat first; the routing layer decides which side chat they go to. Other allowlisted accounts keep plain direct-reply behavior and cannot create/switch/read files.
 - **Verifiable replies**: dispatch generates a correlation_id and only the reply from the exchange carrying it is accepted — never "the last message".
@@ -164,9 +157,6 @@ Yes, but off by default. After you authorize it in the main chat, only a file/di
 **Will it message me proactively?**
 Not by default. Only a scheduled purpose you explicitly confirm (e.g. a daily briefing) sends to the bound account. No mass messaging.
 
-## Looking for first real users
-
-All four commands and Mac read-only have been verified end-to-end from WeChat. What we want most now is real deployment feedback: **where deployment got stuck, whether side-chat switching latency is acceptable, and what you'd most like to ask Muse from WeChat.** Open an [Issue](https://github.com/Me106y/muse-wechat-bridge/issues) — every one gets a reply.
 
 ## Contributing
 
