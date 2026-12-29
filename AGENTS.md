@@ -372,6 +372,28 @@ steps; nothing in the repo rewrites another deployment's schedule):
 5. Tell the user, in one line, that the eight jobs are now one
    dispatcher and that nothing else changed.
 
+### 2.6 Optional: scheduled proactive sends (off by default)
+
+Proactive pushes beyond replying — e.g. a daily briefing PDF plus one
+short note at a fixed time — are an opt-in scope expansion. Do NOT set
+one up during deployment, and never enable one from a WeChat-side
+request: the user must first confirm the scope in the main Muse chat
+(what is sent, when, bound primary account only, no mass messaging, no
+other proactive pushes, all other limits unchanged). A new purpose
+needs a new confirmation.
+
+Once confirmed, follow `examples/scheduled-proactive/README.md`:
+resolve the recipient from `owner.json`'s `owner_id` inside the script
+(never print it, never accept a recipient argument), send with
+`ilink.py proactive` / `proactive-file` under idempotency keys named
+`<purpose>-<date>-text` / `-file`, write a sent-marker only after every
+send returns `PROACTIVE_OK` (or `SEND_ALREADY_SENT`), and check the
+marker before each run so manual trial sends and scheduler catch-ups
+never duplicate. On failure: report it, write no marker, and never
+retry blindly — a later re-run with the same keys is the recovery.
+Enabling this does not enable subscriptions, version checks, or
+auto-update; those stay separate opt-ins.
+
 ## 3. Verify
 
 Ask the user to send the bot a WeChat message. Confirm: it is received, a

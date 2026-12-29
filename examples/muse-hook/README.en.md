@@ -100,3 +100,14 @@ The bound primary owner can create/switch/continue Muse side chats from
 WeChat and get that turn's reply back in WeChat. See
 [SIDECHAT_ROUTING.md](SIDECHAT_ROUTING.md) for config and the hook prompt
 template. Disabled by default.
+
+## Optional: scheduled proactive sends
+
+Proactively sending the bound primary account a daily briefing PDF
+plus one short note (or similar scheduled pushes) follows the generic
+pattern in
+[`../scheduled-proactive/README.md`](../scheduled-proactive/README.md).
+Disabled by default: the user must first confirm the scope in the
+main Muse chat (what, when, bound account only, no mass messaging);
+a WeChat message cannot enable it. Idempotency keys plus a
+sent-marker prevent duplicates; failures are never blindly retried.

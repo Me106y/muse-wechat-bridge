@@ -95,3 +95,12 @@
 `新建旁聊〈名称〉`、`切换到〈名称〉`、`当前旁聊`、`回到微信私聊`。
 状态助手为 `sidechat_route.py`，配置与 hook prompt 模板见
 [SIDECHAT_ROUTING.md](SIDECHAT_ROUTING.md)。默认不启用。
+
+## 可选：定时主动发送
+
+每天固定时间向绑定主号主动发一份简报 PDF + 一句说明之类的
+定时推送，通用模式见
+[`../scheduled-proactive/README.md`](../scheduled-proactive/README.md)。
+默认不启用：必须先由用户在 Muse 主聊天明确确认范围
+（发什么、何时发、只发绑定主号、不群发），微信里的一句话
+不能开启。用幂等 key + sent-marker 防重复，失败不盲目重试。

@@ -7,267 +7,161 @@
 
 [中文](README.md) | [English](README.en.md) | [日本語](README.ja.md)
 
-**Bring Muse (Meta's personal AI assistant) into WeChat.**
+**Bring Muse into WeChat — and create, switch, and continue Muse
+side chats right from WeChat.**
 
-> Maintained by Me106y, derived under the MIT License from
-> [gfydfhcf/wechat-ilink-muse-bridge](https://github.com/gfydfhcf/wechat-ilink-muse-bridge)
-> with original copyright and license retained (see [`LICENSE`](LICENSE) and
-> [`NOTICE.md`](NOTICE.md)). This is not the official upstream project.
-> Improvements here include creating/switching/continuing Muse side chats
-> from WeChat, correlation-verified reply return, and idempotency/timeout
-> handling (see
-> [`examples/muse-hook/SIDECHAT_ROUTING.md`](examples/muse-hook/SIDECHAT_ROUTING.md)).
+QR-code authorization over Tencent's official iLink / ClawBot protocol.
+No reverse engineering, no personal account hanging off a hook.
+When you're out, you don't switch back to the app: message Muse in
+WeChat, get the reply in WeChat; open a side chat per topic so
+contexts never bleed into each other.
 
-Built on Tencent's official iLink / ClawBot protocol (`ilinkai.weixin.qq.com`).
-After a one-time QR-code authorization, your Muse can chat with you inside
-WeChat in real time: you message, it replies in seconds — and it can also
-push you proactive notifications (deliveries, server alerts, reminders...),
-giving you a dual channel of app + WeChat.
+This is not a bare LLM bot, and not a remote control for a coding CLI.
+It connects **Muse itself** — the personal assistant with long-term
+memory, goals, and reminders. So the project is polished around the
+pitfalls of running a real assistant on WeChat: merging burst messages,
+never sending twice, expiring tokens that nag only once, queues that
+never silently lose a message, and managing multiple conversations
+from inside WeChat.
 
-The core client `ilink.py` is framework-free — lift it out on its own and you
-have a minimal iLink client. The repo also ships two long-polling drivers:
-a standalone `daemon.py`, and the Muse hook setup used in production.
+## Why this one
 
-<p align="center">
-  <img src="docs/demo-chat-1.jpg" alt="Real usage: daily chat and video sending" width="300">
-  <img src="docs/demo-chat-2.jpg" alt="Real usage: class push and daily digest" width="300">
-  <br><em>Real usage screenshots: daily pushes, everyday chat, video sending (sensitive details redacted)</em>
-</p>
+| Capability | What it means |
+|---|---|
+| **Manage side chats from WeChat** | `新建旁聊〈name〉` / `切换到〈name〉` / `当前旁聊` / `回到微信私聊`; ordinary messages continue the selected side chat |
+| **Verified reply return** | Every routed task carries a correlation_id; only that turn's actual reply from the target side chat comes back — never an old or manually-typed reply. Idempotent, no duplicates |
+| **Hard safety boundary** | Only private messages the owner initiates are handled; everyone else is default-denied. Widening the scope requires confirmation in the main Muse chat — a WeChat message cannot expand its own permissions |
+| **Official protocol, QR login** | Tencent iLink channel; no personal-account automation, no reverse-engineering ban risk |
+| **One-sentence deploy** | Send the repo link to your Muse; it deploys itself per [`AGENTS.md`](AGENTS.md), you just scan once |
+| **Opt-in extras, off by default** | Read-only access to a Mac file you explicitly name, scheduled proactive sends (e.g. a daily briefing PDF) — each needs your explicit authorization |
 
-## Community adaptations
+## Quick deploy (recommended)
 
-- [wechat-ilink-grokbot-bridge](https://github.com/JiahaoZhang2001/wechat-ilink-grokbot-bridge) (JiahaoZhang2001) — a Grok Bot adaptation: `ilink.py` untouched, only a driver layer added, waking Grok Bot with signed webhooks
-
-## Quick deploy inside Muse
-
-Send this sentence to your Muse:
+Send this to your Muse:
 
 ```
-Use muse-wechat-bridge to connect WeChat to you: https://github.com/Me106y/muse-wechat-bridge
+Connect WeChat to yourself with muse-wechat-bridge: https://github.com/Me106y/muse-wechat-bridge
 ```
 
-It will deploy everything itself by following [`AGENTS.md`](AGENTS.md) in the
-repo root — you only need to pick up WeChat once, at the QR-scan step.
+It will deploy following [`AGENTS.md`](AGENTS.md) in the repo root;
+you only scan a QR code once. After login it will ask you to **send
+the bot a first message within 10 minutes** to bind you as Owner
+(the first sender wins — only open that window while you're present).
+Afterwards, messages from anyone not on the allowlist are ignored;
+their ID is only recorded as pending approval, and approval can only
+happen in the main Muse chat — that's the lock that stops a stranger
+from talking their way onto the allowlist.
 
-After login it will ask you to **send the bot a first message within 10
-minutes** to bind the owner: the first sender becomes the Owner and
-receives a four-part welcome (the fourth asks about subscribing to
-release reminders); if nobody messages in time, it reminds
-you again and reopens the binding window.
+## Using it in WeChat
 
-One day-to-day flow worth knowing once deployed: **approving a new
-sender**. A message from someone outside the allowlist (say, your own
-second WeChat account) is ignored, but the sender's id is recorded in
-`data/unknown_senders.json` — the approval queue. To let them in, just
-say so in your main chat with Muse: it lists the pending ids with
-their sighting counts for your confirmation, then adds the approved one
-to `owner.json`, effective from the next poll. Approvals can only come
-from the main chat, never from inside a WeChat conversation — that lock
-keeps a stranger from talking their way onto the allowlist.
+Once bound, just chat with Muse in WeChat. With side-chat routing
+enabled (see
+[`examples/muse-hook/SIDECHAT_ROUTING.md`](examples/muse-hook/SIDECHAT_ROUTING.md)),
+the bound primary account also gets four session commands:
 
-## Features
+| Command | Behavior |
+|---|---|
+| `新建旁聊〈name〉` | Create a fresh Muse side chat and select it; one confirmation back to WeChat |
+| `切换到〈name〉` | Switch to an existing side chat (numbered choice on duplicate names); ordinary messages then continue it |
+| `当前旁聊` | Reply with the currently selected side chat |
+| `回到微信私聊` | Return to the fixed entry chat; later messages are answered there directly |
 
-- **Official protocol, QR-code login** — no reverse engineering, no
-  personal-account hacks; everything runs over Tencent's official iLink channel
-- **Real-time long polling** — the server holds each `getupdates` request for
-  up to 35s and returns the instant a message arrives, so latency is seconds
-  (every project in this space does long polling; this repo's parameters and
-  backoff strategy are copy-ready)
-- **Rapid-fire message merging** — when a user fires off several messages,
-  iLink splits them into multiple responses. This repo does a **pre-send
-  re-check**: after composing a reply but before actually sending it, it
-  glances at the queue once more; anything new gets merged in and answered
-  in context — one reply per burst. **None of the SDKs we surveyed do this**;
-  bots that answer message-by-message feel mechanical and reply to stale
-  context
-- **Send images, files & videos** — `getuploadurl` → AES-128-ECB encryption → CDN
-  upload → `sendmessage` with a media item. Images, files and videos are
-  supported, in reply mode and proactive mode. The protocol has traps
-  (two enum/encoding mismatches); they are documented in code comments
-- **"Typing…" indicator** — lights up while a reply is being composed
-  (`getconfig` for a `typing_ticket` + `sendtyping` to toggle it, ticket
-  cached for 9 minutes), so the user can see the bot is alive
-- **Proactive push** — undocumented, but `sendmessage` with a cached
-  `context_token` can message the user first (with a no-token fallback
-  retry if the cached token is stale)
-- **Resumable media downloads** — images/files arrive via an encrypted CDN;
-  interrupted downloads resume with HTTP Range + exponential-backoff retries
-  (on a weak network, restarting a whole image often dies at 90%)
-- **No duplicate sends** — a failed send is never blindly retried (the server
-  occasionally accepts a message but drops the receipt; a blind retry means
-  the user gets two copies)
-- **Inbound dedupe** — the server occasionally redelivers the same message;
-  poll filters by `message_id` (last 500 persisted to disk), so one message
-  never gets two replies
-- **Owner allowlist** — only senders listed in `owner.json` can wake the
-  bot (enforced in code; one bridge binds one WeChat account at a time —
-  run a separate instance per account for several accounts).
-  Anyone else is dropped at poll time — never queued, never waking the
-  agent — and their id lands in an approval queue for manual review.
-  With no allowlist configured, everyone is denied by default
-- **Closed-loop alerting** — bad news *and* good news: token expiry is
-  reported once, then hourly; poll failures alert only after 10 continuous
-  minutes (no crying wolf over jitter); recovery gets announced; a worker
-  stuck for 10+ minutes has its queue recycled and flagged
-- **health self-check** — `ilink.py health` shows login age, a live token
-  probe, queue backlog and the last poll error in one command, with
-  exit codes 0/1/2 for monitoring
-- **Token expiry nags once** — on expiry a marker file is written and the
-  user is asked to re-scan exactly once
-- **Quoted-message restoration** — when you quote a message and ask about
-  it in WeChat, the bot sees the quoted original (text or file): poll
-  keeps the server's quote reference and a local id-to-original cache
-  (30 days / 10k entries, including the bot's own messages). Messages
-  from before the cache existed can't be recovered afterwards — the
-  server offers no fetch-by-id endpoint
-- **Subscription update reminders + one-sentence install** —
-  `version-check` queries the upstream latest Release; owners opt in by
-  replying "subscribe", notifications go only to subscribed owners once
-  per version, and replying "install update" installs the new release
-  in the background (verify everything first, then swap, roll back on
-  failure, state files untouched)
-- **Liveness watchdog** — the hook touches a heartbeat every run;
-  `ilink.py watchdog` flags staleness after 30 minutes, a 15-minute
-  cron reports the first sighting and the recovery, repeat staleness
-  stays silent; a maintenance flag silences it while the bridge is
-  intentionally stopped
-- **Ops commands** — `rollback` (restore from the newest .bak-*
-  backup), `stats` (offline snapshot, no server calls), `preflight`
-  (pre-login environment check), `smoke-test` (end-to-end self-check),
-  `prune-media` (media retention cleanup), `rotate-chatlog` (monthly
-  chatlog archiving); see the cheat sheet below
-- **Human-like replies, polished** — replies read like a human texting:
-  long sentences are broken into short ones, conclusion first, then
-  detail, in plain words with no template phrasing; content that
-  naturally segments goes out as 2–3 short bubbles (a reaction, the
-  substance, a question), never splitting one sentence across bubbles;
-  emotions don't flip abruptly and conversations resume naturally
-  after a gap; each reply gets a self-check on tone, length, word
-  choice, structure, and emotional directness. Complex technical
-  content may keep longer sentences — the short-sentence default never
-  overrides accuracy. See the delivery clause in `AGENTS.md`
+Replies to ordinary messages come back labelled `【旁聊：name】`.
+Selection is stored by stable chat_id; each task's target is fixed at
+dispatch time, so switching mid-task never reroutes a running task.
+Duplicate WeChat deliveries, timeouts, and worker restarts never run
+a task twice or return a stale reply.
 
-## Markdown rendering in outbound messages
+## Opt-in extras (off by default)
 
-Text messages the bot sends are rendered as Markdown by the WeChat
-client — no need to convert to plain text first (verified in three
-rounds of live tests on the Android WeChat client, 2026-10-25):
+Both of these stay **off** until you explicitly confirm the scope in
+your main Muse chat. A message arriving over WeChat can never widen
+its own permissions.
 
-Renders: multi-level headings, bold, italic (`*...*` and `_..._` both
-work, `***...***` is bold italic), inline code, code blocks (with a
-language label, a copy button and syntax highlighting), unordered /
-ordered / nested lists, links, tables, strikethrough, blockquotes,
-horizontal rules.
+- **Read-only Mac file access**: once authorized, only when the bound
+  primary account explicitly names a file/directory in that same
+  WeChat message may the target side chat read that location and
+  return the result. No modification, no deletion, no expansion to
+  Gmail, contacts, or other connectors. This is a prompt-level
+  restriction, not a hard sandbox.
+- **Scheduled proactive sends**: e.g. proactively sending a daily
+  10:00 《每日产品快讯》 (daily product briefing) PDF plus one short
+  note to the bound primary account. Only the one purpose you
+  confirmed, only to the bound account, never mass messaging;
+  idempotency keys plus a sent-marker prevent duplicates, and
+  failures are reported, not blindly retried. See the generic
+  pattern in
+  [`examples/scheduled-proactive/`](examples/scheduled-proactive/README.md).
 
-Does not render: task lists (degrade to bullets with literal `[ ]` /
-`[x]`), image syntax (only the alt text survives, no image — use
-`send-image` / `proactive-image` to send pictures), formulas (the `$`
-delimiters are stripped and the content shows as-is, not as math).
+## Core features
 
-Italic is hard to notice in Chinese text; it was confirmed with English.
-Results above are from the Android WeChat client — other clients /
-versions may differ.
-
-## How it differs from similar projects
-
-There are already plenty of iLink projects on GitHub: SDKs
-([corespeed-io/wechatbot](https://github.com/corespeed-io/wechatbot),
-[epiral/weixin-bot](https://github.com/epiral/weixin-bot)) meant to be used
-as libraries, and Claude Code bridges
-([crazynomad/weixin-claude-bot](https://github.com/crazynomad/weixin-claude-bot))
-that turn WeChat into a remote control for a coding tool.
-
-This repo connects **Muse the personal assistant itself** — an assistant with
-long-term memory, goals and reminders that reports back proactively — not a
-coding CLI or a bare LLM API. So the focus is not library design, but **the
-pitfalls a real assistant hits when it lives on WeChat**: burst merging,
-duplicate-send prevention, nag-once token expiry, and an at-least-once
-queue that may redeliver but never silently loses a message. Steal away.
+- **Real-time long polling** — the server holds the connection up to
+  35s and returns the moment a message lands; backoff reconnects.
+- **Burst merging** — before sending, re-check for newer messages and
+  merge them into one reply against the newest context instead of
+  answering message-by-message like a machine.
+- **Image / file / video, both ways** — encrypted CDN upload/download
+  with HTTP Range resume; works for replies and proactive sends.
+  ECB is a protocol requirement: transport encryption only, no
+  integrity — don't send sensitive files expecting protection.
+- **"Typing…" indicator** — lit while the reply is being composed.
+- **No duplicate sends, deduped inbound** — idempotency keys plus a
+  send ledger; inbound filtered by message_id.
+- **Owner allowlist, enforced in code** — only accounts in
+  `owner.json` can wake the assistant; others are dropped at poll
+  time, never queued, never waking anyone. No allowlist configured
+  means default-deny everyone.
+- **Quoted-message restore** — quote a message in WeChat and the
+  assistant sees the original (local id→text cache).
+- **Alert loop + health check** — token expiry, poll failures, and
+  stuck queues alert once and report recovery; `ilink.py health`
+  shows everything with a monitor-friendly exit code.
+- **Markdown rendering** — outbound text renders as Markdown in the
+  WeChat client (headings, bold, code blocks, tables, links verified;
+  task lists, image syntax, and formulas don't render — use
+  `send-image` for pictures).
+- **Update reminders (opt-in)** — subscribe and new releases are
+  announced in WeChat; reply `安装更新` to install in the background
+  (verify everything, then replace, roll back on failure, state files
+  untouched). Not subscribed means no version checks at all.
 
 ## Architecture
 
 ```
 WeChat ──> iLink server ──getupdates long poll──> ilink.py poll
-                                                       │ new messages to disk
-                                                       ▼
-                                               pending queue ──> assistant/worker
-                                                       │ merge bursts, compose reply
-                                                       ▼
-                                               ilink.py send ──> WeChat
-Proactive push: any program ──> ilink.py proactive (cached context_token) ──> WeChat
+                                                      │ batch to disk
+                                                      ▼
+                                              pending queue ──> Muse / worker
+                                                      │ merge bursts, compose
+                                                      ▼
+                                              ilink.py send ──> WeChat
+Side-chat routing: WeChat command ──> sidechat_route.py registers
+  ──> entry chat dispatches ──> target side chat replies
+  ──correlation-verified──> WeChat
+Proactive: scheduler ──> ilink.py proactive[-file] (cached context_token) ──> WeChat
 ```
 
-Two polling drivers (the hook driver is the production-grade one;
-`daemon.py` is an example driver). Only one may run at a time, and
-this is now enforced by a shared driver lock
-(`ilink-driver.lock` in the hook state dir): the first driver wins
-and the latecomer stays quiet — the daemon refuses to start when
-the hook heartbeat is fresh, and a hook run that cannot take the
-lock exits without polling or waking.
+The core client `ilink.py` depends on no framework — take it alone
+and it's a minimal iLink client. Two polling drivers:
 
-| Driver | Best for | Entry point |
-| --- | --- | --- |
-| Standalone daemon (example) | any server / VPS | `daemon.py` |
-| Muse hook | the Muse runtime (used in production) | `examples/muse-hook/` |
+| Driver | Best for | Entry |
+|---|---|---|
+| Muse hook (production) | Muse runtime | `examples/muse-hook/` |
+| Standalone daemon (example) | Any server / VPS / Docker | `daemon.py` |
+| Hybrid (daemon + hook) | Environments where hook scheduling is throttled | `ilink.py daemon` + `examples/muse-hook/` |
 
-> Note: `daemon.py` is an **example driver**, written to show the protocol
-> and the smallest runnable loop. It commits only after handling, so a
-> crash or a handler exception mid-burst re-delivers the batch
-> (at-least-once; duplicates possible) — it does not promise
-> production-grade delivery. For that (durable on-disk queue, crash
-> recovery, closed-loop alerting), use the hook driver.
+Only one driver may run; a shared driver lock (`ilink-driver.lock`)
+enforces it — first one wins, the other quietly yields. Hybrid is the
+exception: the daemon polls and persists, the hook only wakes workers,
+alerts, and self-checks. Maintenance runs through a single dispatcher
+cron (`ilink-dispatch`, every 2 minutes); don't create a pile of
+separate jobs for a new deployment. Details in
+[`examples/muse-hook/README.md`](examples/muse-hook/README.md) and
+[`AGENTS.md`](AGENTS.md).
 
-## Production setup: hook + daemon (hybrid) and the maintenance dispatcher
+## Manual quick start
 
-The above is the general picture for the two drivers; this is the
-combination actually running in production (since Dec 2026):
-
-**Hybrid split**: `ilink.py daemon` polls around the clock (systemd
-service `ilink-daemon`, `Restart=always`) and only polls, lands batches,
-lights typing and commits the cursor — it never wakes the worker and
-never replies. The hook (`ilink-watch.sh`, about every 5s) skips polling
-while the daemon heartbeat is fresh (<60s) and only wakes the worker,
-alerts and self-checks. If the daemon dies (lock free), the hook takes
-over polling for that round; if the daemon holds the lock but its
-heartbeat is stale, the hook only alerts `daemon_stale` and does not
-take over. Rollback is stopping the daemon
-(`systemctl stop ilink-daemon`) plus removing the dispatcher, and the
-hook resumes polling on its next run.
-
-**Shared driver lock**: `ilink-driver.lock` (in the state directory)
-enforces "pick one" — whichever driver starts first wins and the other
-quietly steps aside; `ilink-watch.lock` only guards the hook against
-overlapping with itself. Both drivers must point at the same state
-directory for the lock to be shared.
-
-**Maintenance dispatcher**: the bridge's 8 recurring maintenance jobs
-are folded into a single cron entry (`ilink-dispatch`, running
-`examples/muse-hook/ilink-dispatch.sh` every 2 minutes): keeper every
-round, pending watchdog and warm-typing every 5 minutes, liveness
-watchdog every 15 minutes, reminder watch every 15 minutes, snapshot
-hourly, memory merge daily at 07:54, chatlog rotation on the 1st of the
-month. The dispatcher only decides what is due and runs it; it does not
-reimplement any subtask. Thinking subtasks print `DUE:<task>` for the
-agent to do, then confirm with `--mark-done <task>`. A failed subtask
-never blocks the rest of the round (it prints `DISPATCH_FAIL` and the
-round continues). New deployments set up only this one cron — do not
-create 8 separate jobs; existing deployments migrate per `AGENTS.md`
-§2.5 (create the dispatcher first, verify one round, then delete the
-8 old jobs).
-
-**Keeper** (`ilink-keeper.sh`, called every round by the dispatcher):
-restores a missing unit from the home backup and starts it, starts an
-inactive service, and alerts `KEEPER_WAKE` via cron output when a batch
-sits in pending over 60 seconds with nobody claiming it and no warm
-worker on duty. Touch `ilink-daemon-off` to pause recovery. The systemd
-unit template is `examples/muse-hook/ilink-daemon.service`; keep an
-edited copy next to the data dir — `/etc` does not survive a VM
-replacement, and a lost unit is restored from backup by the keeper /
-cron anchor.
-
-Details: `examples/muse-hook/README.md` and `AGENTS.md` §2, §2.5, §4.
-
-## Quick start
+Prefer to run it yourself:
 
 ```bash
 pip install -r requirements.txt
@@ -276,213 +170,99 @@ pip install -r requirements.txt
 python3 ilink.py qrcode
 python3 ilink.py login <qrcode-id>     # session saved to data/session.json
 
-# 2. Bind the owner (required): open the 10-minute binding window, then
-#    send the bot any message. The first sender becomes the Owner and
-#    gets a four-part welcome confirming the binding (the fourth asks
-#    about subscribing to release reminders); on BIND_TIMEOUT
-#    just run the command again to reopen the window.
+# 2. Bind the owner (required): open the 10-minute window, then send the bot any message
 python3 ilink.py bind
 
-# 3. Start long polling (--echo is a demo handler: parrots everything back)
+# 3. Start long polling (--echo is a demo handler that parrots you back)
 python3 daemon.py --echo
-
-# Now send the bot a couple of WeChat messages in a row —
-# you'll get a single merged reply
 ```
 
-To have an LLM write the replies (any OpenAI-compatible API: OpenAI,
-DeepSeek, Qwen, Moonshot, a local Ollama, ...), use `--llm` mode instead —
-configuration is all environment variables:
-
-```bash
-LLM_API_KEY=sk-... python3 daemon.py --llm
-# optional: LLM_BASE_URL (default https://api.openai.com/v1),
-#           LLM_MODEL (default gpt-4o-mini), LLM_SYSTEM_PROMPT
-```
-
-`--llm` is an example handler: per-user context of the last 10 messages,
-stdlib only. For an agent setup with tools and long-term memory, see
-`examples/muse-hook/`.
-
-Docker works too — this route is mainly for **self-hosting on your own
-VPS / NAS**: run the standalone `daemon.py` on a server around the clock,
-independent of a Muse environment. (Deploying inside Muse uses the
-AGENTS.md route above — no Docker needed, and Muse sandboxes usually
-don't have Docker anyway.) Session and media persist in the `./data` volume:
-
-```bash
-docker compose run --rm bot python3 ilink.py qrcode        # QR login, once
-docker compose run --rm bot python3 ilink.py login <qrcode-id>
-docker compose run --rm bot python3 ilink.py bind          # message the bot within 10 min to bind the owner
-docker compose up -d                                       # --echo by default
-```
+For LLM replies (any OpenAI-compatible API), use `--llm` mode with
+`LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`. Or self-host
+`daemon.py` with Docker on your own VPS/NAS
+(`docker compose up -d`; session state lives in the `./data` volume).
 
 Command cheat sheet:
 
 ```bash
-python3 ilink.py bind                                   # bind the owner (10-min window, first sender wins)
-python3 ilink.py poll                                   # fetch one round of new messages (JSON)
-python3 ilink.py send <user_id> <context_token> -       # reply (body via stdin)
-python3 ilink.py proactive <user_id> -                  # proactive push (body via stdin)
-python3 ilink.py typing <user_id> <start|stop>          # show/cancel "typing…"
-python3 ilink.py send-image <user_id> <ctx> <image>     # reply with an image
-python3 ilink.py send-file <user_id> <ctx> <file>       # reply with a file
-python3 ilink.py send-video <user_id> <ctx> <video>     # reply with a video
-python3 ilink.py proactive-image <user_id> <image>      # proactively push an image
-python3 ilink.py proactive-file <user_id> <file>        # proactively push a file
-python3 ilink.py proactive-video <user_id> <video>      # proactively push a video
-python3 ilink.py version-check [--notify]              # check upstream latest Release (--notify: subscribed owners only)
-python3 ilink.py subscribe <owner_id>                  # opt in to update reminders
-python3 ilink.py unsubscribe <owner_id>                # opt out of update reminders
-python3 ilink.py update-to <tag> [--hook-dir <dir>]    # install a Release tag (two-phase, rolls back on failure)
-python3 ilink.py rollback [--hook-dir <dir>]           # restore from the newest .bak-* backup
-python3 ilink.py watchdog [--max-age-mins N]           # hook heartbeat watchdog (default 30 minutes)
-python3 ilink.py stats                                 # offline snapshot (no server calls)
-python3 ilink.py preflight                             # pre-login environment check
-python3 ilink.py rotate-chatlog                        # archive past-month chatlog lines
-python3 ilink.py prune-media [--dry-run]               # media retention cleanup (default 30 days + 500MB)
-python3 ilink.py smoke-test [--no-send]                # end-to-end self-check
+python3 ilink.py health                                # status self-check
+python3 ilink.py poll                                  # one poll round (JSON)
+python3 ilink.py send <user_id> <context_token> -      # reply (text via stdin)
+python3 ilink.py proactive <user_id> -                 # proactive text (stdin)
+python3 ilink.py proactive-file <user_id> <path>       # proactive file
+python3 ilink.py send-image <user_id> <ctx> <path>     # reply with an image
+python3 ilink.py version-check [--notify]              # check latest release
+python3 ilink.py subscribe <owner_id>                  # enable update reminders
+python3 ilink.py update-to <tag> [--hook-dir <dir>]    # install a release (rolls back)
+python3 ilink.py smoke-test [--no-send]                # end-to-end smoke test
 ```
 
-The data directory defaults to `./data/` and can be overridden with the
-`ILINK_DATA_DIR` environment variable.
-
-## Known limitations (the fine print, up front)
-
-- **Outbound voice bubbles don't work (upstream limitation, awaiting
-  official support)**: the bot can *receive* voice messages (with WeChat's
-  transcript attached), but *sending* them is silently dropped server-side
-  by the iLink channel — the API returns success, yet the message never
-  renders in the client. Reproduced by this project and several
-  independent SDKs. This is a limitation of Tencent's channel, not of
-  this implementation; it has been requested in Tencent's official repo
-  (Tencent/openclaw-weixin #91, #282) and remains unimplemented. The
-  full SILK pipeline still ships in this repo (the item builder), but
-  `send-voice` / `proactive-voice` are disabled: the channel silently
-  drops voice while the API reports success, so leaving them open would
-  be a false success; they will be re-enabled once the channel delivers
-  voice. Until then, audio can still be delivered as a file or video message.
-- **Tool-call progress messages don't go through (defined by the
-  protocol, ignored by the channel)**: the iLink protocol does define
-  these — message types 11 (`tool_call_start_item`) and 12
-  (`tool_call_result_item`) — and Tencent's official plugin sends one
-  each time the model calls a tool (a start message and a result message
-  carrying the tool name and a completed/failed/blocked status), meant
-  to render as "calling tool X…" progress in WeChat. Tested (Oct 2026):
-  sending them exactly as the official `reply-progress-sender.ts`
-  constructs them, with the envelope matching the official `send.ts`
-  field by field (message_type=2, message_state=2, tried with and
-  without run_id), the server answered HTTP 200 both times but with an
-  empty body and no message_id; the same envelope carrying plain text
-  returned a message_id normally. Conclusion: the server never creates
-  a message for this item type, so the client has nothing to render —
-  this is the channel not accepting them, not the client failing to
-  display them. Unlike outbound voice (API reports success, client
-  never renders), tool progress fails one step earlier: no message is
-  created at all. No workaround for now; while the worker is busy, the
-  "typing…" indicator remains the only progress signal.
-- **Outbound quotes don't work (channel-side, tested)**: the bot can
-  restore messages you quote (local quote cache), but it cannot send a
-  quoted reply itself. Tested (Oct 26, 2026): adding `ref_msg` to
-  sendmessage in both shapes seen on the inbound side (nested
-  `message_item.msg_id` and flat `msg_id`) — the server returned a
-  message_id and delivered both times, but WeChat rendered them as plain
-  messages with no quoted original above. No quote field exists in the
-  sendmessage structures of three independent SDKs either. Conclusion:
-  the outbound message schema has no quote concept at all — this is not
-  a formatting issue. Inbound and outbound are asymmetric: inbound full
-  quotes carry only the quoted msg_id (svr_id is just a fallback lookup
-  for refs that carry only svr_id), while outbound has no corresponding
-  field. This project therefore does not implement outbound quoting, and
-  does not fake it by pasting the original text into the message body.
-- **Session lifetime is uncertain**: early community reports suggested
-  roughly 24 hours, but in production a single login here has stayed valid
-  for 60+ days (Dec 2026); it may vary by account. Expiry means a human has
-  to re-scan the QR code (this repo only implements "notify once" —
-  re-scanning is still manual).
-- **Proactive push depends on a cached context_token that expires in about a day**: the token only arrives with inbound messages, its TTL is undocumented, and production measures about a day (not exactly 24 hours). After expiry, proactive pushes fail (`ret=-2`); the no-token fallback retry and fetching a fresh token with an empty-cursor `getupdates` have both been tested and do not work — the push only recovers after the owner sends any WeChat message and the next poll refreshes the token. No re-scan needed.
-- **Bots only see messages sent to the bot**: iLink is a separate bot
-  identity. It cannot see your main account's messages, contacts, or
-  Moments — the official protocol simply has no such endpoints. Anyone
-  claiming otherwise is using a reverse-engineered protocol (with ban risk).
-- **Your egress network needs to be stable**: cross-border links
-  occasionally cut long-polling connections; the client must back off and
-  reconnect (handled here — `POLL_ERROR` lines in the log are regulars and
-  harmless).
-- **Updates: code auto-upgrades, the contract (AGENTS.md) does not**:
-  after subscribing to release reminders, a new release brings a WeChat
-  notification with a summary, and replying "安装更新" installs the new
-  ilink.py and hook scripts in the background (verify everything first,
-  then swap everything, roll back on failure, state files never
-  touched). But AGENTS.md currently cannot auto-upgrade and must be
-  changed manually — whenever a release changes the contract, the
-  updater downloads the new AGENTS.md to AGENTS.md.new in the deployment
-  directory for reference, and the post-update message says so
-  explicitly. Only release tags are installed, never the latest code on
-  main, and never from an arbitrary URL.
-- **In-chat slash commands: not implemented**: unlike Telegram, WeChat
-  shows no command menu when you type `/` — a slash command is just
-  plain text with no discovery entry point. The bot is an LLM, so
-  natural language already covers the same intents ("how are you
-  doing?", "forget what I said above"); actions that must execute
-  exactly (subscribe/unsubscribe/install update) use exact keyword
-  matching instead of slashes.
-
-## Incident log: the night the bot sent "--key"
-
-At 00:11 on Oct 27, 2026, the owner told the bot good night before bed
-("a 醇我涂完了，我要睡觉了，晚安" — night routine done, off to sleep).
-The bot meant to reply "涂完就好，晚安，好好睡" (nicely done, good
-night, sleep well). What actually arrived was this:
-
-  <img src="docs/key-incident.jpg" alt="Screenshot of the bot replying '--key' to the owner's good night" width="300">
-
-What happened: the worker dropped the `-` text placeholder while
-assembling the send command, so the dedup flag `--key` slid into the
-text slot — and the bridge, which validated nothing about the text,
-sent it verbatim. The guard added afterwards: send/proactive now
-validate the text before any API call, and empty text or text starting
-with `--` is refused outright and only logged as refused. A malformed
-call now fails loudly instead of delivering a flag as a message.
+The data directory defaults to `./data/` (override with
+`ILINK_DATA_DIR`) and must live somewhere that survives restarts:
+the send ledger, audit log, pending queue, and contacts cache live
+there, and losing them loses dedupe history.
 
 ## Security notes
 
-`data/session.json` is a **login credential**, equivalent to a password: keep
-it local, it is already in `.gitignore`, and **never commit or share it**.
-The same goes for chat logs and the contacts cache.
+- `data/session.json` is a **login credential**, equivalent to a
+  password: keep it local, it's in `.gitignore`, never commit or
+  share it. Same for owner IDs, context tokens, and QR material —
+  never output or upload them.
+- **Default deny**: no `owner.json` means everyone is refused;
+  non-allowlisted messages are never queued, never wake the
+  assistant, and their media is never downloaded — only a pending ID
+  is recorded for your manual approval.
+- **Scope changes go through the main chat**: approving new senders,
+  security approvals, and enabling opt-in extras (Mac read-only,
+  scheduled proactive sends, update subscription) all require
+  confirmation in the main Muse chat. A WeChat conversation cannot
+  grant itself more access.
+- **send/proactive don't check the recipient**: the local CLI caller
+  is the trusted party (it holds the shell and the session). Don't
+  expose these commands to non-local callers.
+- The bot only receives messages **sent to the bot**. It cannot see
+  your main account's chats, contacts, or Moments — the official
+  protocol has no such endpoints.
 
-**Owner allowlist (enforced in code)**: `owner_ids` in `data/owner.json`
-is the only set of senders that can wake the bot (`owner_id` is the
-primary). Note: one bridge binds one WeChat account at a time — listing
-several accounts in `owner_ids` does not bring a second one online;
-scanning with a second account drops the first. Run a separate instance
-per account. Anyone else's messages
-are dropped at poll time: never queued, never waking the agent, never
-written to the contacts cache, media never downloaded. The sender's id
-is only recorded in `data/unknown_senders.json` for manual approval.
-With no `owner.json` at all, **everyone is denied** — complete step 2 of
-the quick start (`bind`) first. The binding window is a setup-time,
-10-minute affair — never leave one open unattended.
+## Known limitations (the fine print, up front)
+
+- **No outbound voice messages**: the bot can receive voice (with
+  transcription), but the iLink channel silently drops voice the bot
+  sends, so `send-voice` / `proactive-voice` are disabled rather
+  than fake-succeeding. Send audio as a file instead.
+- **No tool-call progress, no outbound quotes**: the channel doesn't
+  implement these message types (verified: the server doesn't create
+  or render them); this project doesn't fake them.
+- **Session lifetime is unpredictable**: when it expires you re-scan
+  (the bridge nags about it exactly once).
+- **Proactive sends depend on a cached context_token** that expires
+  in about a day; after that, the owner sending one WeChat message
+  refreshes it and proactive sends work again. No re-scan needed.
+- **Updates: code auto-upgrades, the contract (AGENTS.md) doesn't**:
+  a new AGENTS.md is downloaded to `AGENTS.md.new` for manual sync.
+  Only release tags install, never arbitrary links; the trust anchor
+  is the GitHub account's security (hash and code ship in the same
+  release; no signature).
+
+## Looking for first real users
+
+This runs daily on the author's own Muse + WeChat; all four side-chat
+commands, Mac read-only access, and scheduled briefing delivery have
+been verified end-to-end over WeChat. Now it needs a few Muse users
+to deploy it for real. Especially wanted: where deployment got stuck,
+whether side-chat switching latency is acceptable, and what you'd most
+want to ask Muse from WeChat. Feedback via
+[Issues](https://github.com/Me106y/muse-wechat-bridge/issues) — every
+one gets a reply.
 
 ## Acknowledgments
 
-The human-like reply polish borrows ideas — not code — from the
-following projects (what was *not* taken is noted too, so nobody
-mistakes this for a copy):
-
-- [ElmerAlan-an/human_chat_operit](https://github.com/ElmerAlan-an/human_chat_operit) — short colloquial sentences, a reply self-checklist, anti-repetition; its slash-command system and persona roleplay were not adopted
-- [oaa529/zhichi](https://github.com/oaa529/zhichi) — a realism engine's message splitting, typing rhythm, and emotional continuity; its deliberate typos and take-backs were not adopted
-- [huihuihenqiang/WeClone-llm](https://github.com/huihuihenqiang/WeClone-llm) — sentence-by-sentence replies; its hard punctuation splitting (which strips punctuation) was not adopted
-- [Napus-BackendDev/GenieAi-ChatBOT](https://github.com/napus-backenddev/genieai-chatbot/blob/HEAD/CLAUDE.md) — separator-based bubble splitting plus length-scaled pauses in its dispatcher; the pause tiers are not implemented yet, reference only
-- [freestylefly/openclaw-wechat](https://deepwiki.com/freestylefly/openclaw-wechat/4.5-reply-dispatcher) — Reply Dispatcher chunking and delivery timing
-- [molang163/chinese-natural-reply](https://github.com/molang163/chinese-natural-reply) — conclusion first, plain language, no defensive hedging
-- [speak-human-tw](https://www.typingmind.com/skills/raymondhou0917-speak-human-tw) — facts first, then de-AI the wording, then add human flavor
-- [Treasure-hub-agent/ai-with-u](https://github.com/Treasure-hub-agent/ai-with-u) — time-gap awareness: resume naturally after a night or days away
-- [kroxchan/xinyi](https://github.com/kroxchan/xinyi) — an emotion state machine (no abrupt emotional flips, negative tones fade slowly, gradual transitions) and a five-dimension authenticity self-check; its learn-a-person / decrypt-chat-history approach was not adopted
-
-The protocol itself comes from Tencent's official iLink / openclaw-weixin
-ecosystem. WeChat decryption, desktop automation, and chat-history
-fine-tuning clones were all deliberately not used.
+Maintained and evolved by Me106y, derived from the MIT-licensed
+[gfydfhcf/wechat-ilink-muse-bridge](https://github.com/gfydfhcf/wechat-ilink-muse-bridge)
+with the original copyright and license preserved; see
+[`NOTICE.md`](NOTICE.md) and [`LICENSE`](LICENSE). The protocol comes
+from Tencent's official iLink ecosystem. This is not an official
+Tencent or Meta product.
 
 ## License
 

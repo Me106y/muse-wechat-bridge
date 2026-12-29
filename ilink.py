@@ -24,8 +24,8 @@ Usage:
   ilink.py send-file <to> <ctx> <path> [--key <id>]    # reply with a file
   ilink.py send-video <to> <ctx> <path> [--key <id>]   # reply with a video
   ilink.py send-voice <to> <ctx> <path> <playtime_ms>   # DISABLED: channel silently drops outbound voice; use send-file (wav)
-  ilink.py proactive-image <to> <path>    # proactive image via cached ctx
-  ilink.py proactive-file <to> <path>     # proactive file via cached ctx
+  ilink.py proactive-image <to> <path> [--key <id>]  # proactive image via cached ctx
+  ilink.py proactive-file <to> <path> [--key <id>]   # proactive file via cached ctx
   ilink.py health [--offline]  # self-check: auth, queue, last poll (exit 0 ok / 1 warn / 2 bad)
   ilink.py smoke-test [--no-send] [--to <owner>]  # end-to-end chain check: login probe, receive readiness, real text+image to owner, ledger (exit 0 ok / 1 fail / 2 warn: probe skipped, chain unproven)
   ilink.py watchdog [--max-age-mins N]  # dead-man's switch: hook heartbeat freshness (exit 0 fresh/recovered/disabled, 1 stale)
@@ -36,7 +36,7 @@ Usage:
   ilink.py update-offer-check [owner_id]  # validate the update_offer marker: fresh (24h) + sender is a notified owner (exit 0 valid / 1 invalid; run before installing on a bare 'yes')
   ilink.py stats  # offline snapshot: today's exchanges/sends, ledger, quote cache, media, session, queue (exit 0)
   ilink.py preflight  # pre-login env check: Python, cryptography, network, writable dirs (exit 0 ok / 1 fail)
-  ilink.py proactive-video <to> <path>    # proactive video via cached ctx
+  ilink.py proactive-video <to> <path> [--key <id>]  # proactive video via cached ctx
   ilink.py proactive-voice <to> <path> <playtime_ms>   # DISABLED: channel silently drops outbound voice; use proactive-file (wav)
 
   --key <id> is an idempotency key (e.g. the batch's first message_id):
@@ -1052,7 +1052,7 @@ def cmd_prune_media(max_age_days=MEDIA_PRUNE_MAX_AGE_DAYS,
 # release — a forgotten bump makes every deployment report itself
 # outdated forever, since the check compares this constant with the
 # latest release tag.
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 # iLink protocol channel version, following upstream
 # @tencent-weixin/openclaw-weixin 2.4.10 (2026-10-11). Upstream sends
 # its own package version here; this bridge used to hardcode "1.0.2"
