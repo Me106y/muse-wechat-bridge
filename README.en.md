@@ -154,6 +154,9 @@ Denied by default, no reply; their ID lands in a pending list and only your conf
 **Can it read files on my computer from WeChat?**
 Yes, but off by default. After you authorize it in the main chat, only a file/directory you explicitly name in that WeChat message is read, read-only, and the result returned. This is a prompt-level restriction, not a hard sandbox.
 
+**Can I see what I sent from WeChat inside the side chat?**
+Yes. The dispatched task itself is invisible in the side chat, so each visible reply starts with a quote block echoing your WeChat message (`> **你（微信）**：…`; media shows as [图片]/[文件：名], optionally with the image attached), followed by the answer. The echo is client-only — WeChat receives just the answer.
+
 **Will it message me proactively?**
 Not by default. Only a scheduled purpose you explicitly confirm (e.g. a daily briefing) sends to the bound account. No mass messaging.
 

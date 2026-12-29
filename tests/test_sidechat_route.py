@@ -120,6 +120,29 @@ class SidechatRouteTest(unittest.TestCase):
         self.assertEqual(out["selected"]["chat_id"], "side-new")
         self.assertEqual(self.call(route.cmd_status)["open_tasks"], [])
 
+    def test_strip_echo_quote_and_answer(self):
+        reply = "> **你（微信）**：本地代号是什么\n\n青杉"
+        self.assertEqual(route.strip_echo(reply), "青杉")
+
+    def test_strip_echo_multiline_quote_and_media(self):
+        reply = ("> **你（微信）**：[图片]\n> 第二行\n"
+                 "![图片](sandbox://workspace/media/a.jpg)\n\n这是图里的内容。")
+        self.assertEqual(route.strip_echo(reply), "这是图里的内容。")
+
+    def test_strip_echo_no_quote_unchanged(self):
+        self.assertEqual(route.strip_echo("青杉\n\n> 引用在正文里"),
+                         "青杉\n\n> 引用在正文里")
+
+    def test_complete_and_send_echo_only_errors(self):
+        self.write_batch()
+        cid = self.register()["task"]["correlation_id"]
+        with mock.patch.object(route, "send_wechat") as send, \
+             mock.patch.object(sys, "stdin",
+                               io.StringIO("> **你（微信）**：只有回显")):
+            with self.assertRaises(SystemExit):
+                route.cmd_complete_and_send(types.SimpleNamespace(correlation=cid))
+        send.assert_not_called()
+
     def test_overdue(self):
         self.write_batch()
         self.register(timeout_secs=-1)

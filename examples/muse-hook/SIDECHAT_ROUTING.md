@@ -61,6 +61,27 @@ context_token，最终发送由助手自己调用 `ilink.py send` 完成。
   授权原文、handoff 保持短；入口派发后每约 3 秒查目标 exchange，
   出现即回收发送。
 
+## 原文回显
+
+`chat.send_message` 派发的任务在目标旁聊里不可见，旁聊里只有 Muse
+的回复，用户看不到自己从微信发的内容。工具不支持真·用户气泡，
+用回显引用块弥补：目标旁聊/入口的可见回复开头先引用原文，再答复。
+
+```markdown
+> **你（微信）**：<微信原文>
+
+<正式答复>
+```
+
+- 媒体消息引用块写 `> **你（微信）**：[图片]` / `[文件：名]` /
+  `[语音]` / `[视频]`，其后可附图片附件行
+  `![图片](sandbox://<媒体路径>)`，空一行再答复。
+- 回显只给 Muse 客户端看：助手 `complete-and-send` 发送到微信前
+  剥离开头连续的 `> ` 行、紧随的图片附件行和空行，只发答复正文
+  （保留【旁聊：名】前缀）；剥离后为空则报错不发送。
+- 入口直答与四个命令的可见确认同样带回显引用块；发到微信的
+  答复/确认文本不含回显、保持不变。
+
 ## 安全边界
 
 - 仅绑定主号可路由；默认拒绝其他发送者，新发送者批准、安全批准、凭据、
@@ -92,6 +113,12 @@ Routing only for bound primary owner; other allowlisted senders keep direct
 reply. Commands: 新建旁聊〈名称〉 / 切换到〈名称〉 / 当前旁聊 / 回到微信私聊.
 Duplicate names: numbered choice with expiry. Selection saved by chat_id;
 task target fixed at registration; replies labelled 【旁聊：名称】.
+
+Echo: every visible reply (entry direct, target, command confirmation)
+starts with quote block > **你（微信）**：<exact WeChat text> + blank line
++ answer; media quote [图片]/[文件：名]/[语音], optional image attachment
+line after the quote. Echo is client-only: complete-and-send strips it
+before the WeChat send; direct/command sends likewise send answer only.
 
 Verify reply only in target exchange whose handoff contains the exact
 correlation_id; never use last message/old/manual reply. Duplicate

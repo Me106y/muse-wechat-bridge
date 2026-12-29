@@ -231,10 +231,32 @@ def cmd_get(args):
         print(json.dumps({"task": public_task(task) if task else None}, ensure_ascii=False))
 
 
+def strip_echo(reply):
+    """Drop the visible echo block from a side-chat reply before WeChat send.
+
+    The target chat's visible reply starts with a quote block echoing the
+    user's WeChat message (``> **你（微信）**：...``), optionally followed
+    by image attachment lines (``![...](sandbox://...)``) and blank lines.
+    That echo is for the Muse client only; WeChat gets the answer body.
+    Replies without a leading quote block pass through unchanged.
+    """
+    lines = reply.split("\n")
+    if not lines or not lines[0].startswith("> "):
+        return reply
+    i = 0
+    while i < len(lines) and (
+        lines[i].startswith("> ")
+        or lines[i].strip() == ""
+        or (lines[i].startswith("![") and "](sandbox://" in lines[i])
+    ):
+        i += 1
+    return "\n".join(lines[i:]).strip()
+
+
 def cmd_complete_and_send(args):
-    reply = sys.stdin.read().strip()
+    reply = strip_echo(sys.stdin.read().strip())
     if not reply:
-        raise SystemExit("empty reply")
+        raise SystemExit("empty reply after stripping echo block")
     with locked_state() as state:
         task = state["tasks"][args.correlation]
         if task["status"] == "sent":
